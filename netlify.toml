@@ -1,0 +1,18 @@
+# Plain static site (single HTML page, no framework, no dependencies).
+# There is nothing to compile, so the repository root is published as-is.
+[build]
+  command = ""
+  publish = "."
+
+# The page is named hakaton.html rather than index.html, so serve it at the site root.
+[[redirects]]
+  from = "/"
+  to = "/hakaton.html"
+  status = 200
+
+# The page loads its NDVI image from assets/ndvi_qorgontepa.png, but the image
+# is committed at the repo root as qo'rg'ontepa.png. Serve it at the expected path.
+[[redirects]]
+  from = "/assets/ndvi_qorgontepa.png"
+  to = "/qo'rg'ontepa.png"
+  status = 200
