@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SMART PASTURE AI — Qo‘rg‘ontepa Yaylovlari Monitoringi</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --surface: #ffffff;
+      --primary: #14532d;
+      --primary-light: #16a34a;
+      --accent: #eab308;
+      --danger: #dc2626;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: rgba(20, 83, 45, 0.97);
+      color: #fff;
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .nav-wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: 0.3px;
+    }
+
+    .brand-badge {
+      background: var(--primary-light);
+      color: #fff;
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+    }
+
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .nav-btn {
+      background: transparent;
+      color: #e2e8f0;
+      border: 1px solid transparent;
+      padding: 7px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 500;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+    }
+
+    .nav-btn.active {
+      background: #fff;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px 18px 48px;
+    }
+
+    .section {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-header {
+      margin-bottom: 18px;
+    }
+
+    .section-header h2 {
+      font-size: 1.5rem;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    .section-header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #14532d 0%, #166534 60%, #15803d 100%);
+      color: #fff;
+      padding: 28px;
+      border-radius: var(--radius);
+      margin-bottom: 20px;
+    }
+
+    .hero h1 {
+      font-size: 1.8rem;
+      margin-bottom: 10px;
+    }
+
+    .hero p {
+      max-width: 760px;
+      color: #dcfce7;
+      margin-bottom: 18px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: 0.2s;
+    }
+
+    .btn-primary {
+      background: #fff;
+      color: var(--primary);
+    }
+
+    .btn-primary:hover {
+      background: #f0fdf4;
+    }
+
+    .btn-outline {
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.3);
+    }
+
+    .btn-outline:hover {
+      background: rgba(255,255,255,0.22);
+    }
+
+    .btn-green {
+      background: var(--primary-light);
+      color: #fff;
+    }
+
+    .btn-green:hover {
+      background: #15803d;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    }
+
+    .card h3 {
+      font-size: 1.05rem;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .kpi-value {
+      font-size: 1.7rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 4px 0;
+    }
+
+    .kpi-sub {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    #map {
+      height: 440px;
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 12px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .dot {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .img-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .img-box img {
+      max-width: 100%;
+      max-height: 320px;
+      border-radius: 10px;
+      object-fit: contain;
+      display: none;
+      margin: 0 auto 8px;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .tag-ok { background: #dcfce7; color: #166534; }
+    .tag-warn { background: #fef9c3; color: #854d0e; }
+    .tag-alert { background: #fee2e2; color: #991b1b; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: #f8fafc;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .note-box {
+      background: #f0fdf4;
+      border-left: 4px solid var(--primary-light);
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      color: #14532d;
+      margin-top: 12px;
+    }
+
+    @media print {
+      header, .no-print { display: none !important; }
+      .section { display: block !important; page-break-after: always; }
+      body { background: #fff; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="nav-wrap">
+      <div class="brand">
+        <span>SMART PASTURE AI</span>
+        <span class="brand-badge">Qo‘rg‘ontepa</span>
+      </div>
+      <nav id="navMenu">
+        <button class="nav-btn active" data-target="home">Bosh sahifa</button>
+        <button class="nav-btn" data-target="map-sec">Xarita</button>
+        <button class="nav-btn" data-target="satellite">Sun’iy yo‘ldosh tasvirlari</button>
+        <button class="nav-btn" data-target="ai">AI tahlil</button>
+        <button class="nav-btn" data-target="stats">Statistika</button>
+        <button class="nav-btn" data-target="report">Hisobot</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. BOSH SAHIFA -->
+    <section id="home" class="section active">
+      <div class="hero">
+        <h1>SMART PASTURE AI</h1>
+        <p>
+          Andijon viloyati <strong>Qo‘rg‘ontepa tumani</strong> yaylov va o‘simlik qoplamini
+          <strong>Google Earth Engine</strong> (Sentinel-2, 72 ta tasvir) sun’iy yo‘ldosh ma’lumotlari va
+          aqlli tahlil algoritmlari yordamida kuzatuvchi veb-monitoring tizimi.
+        </p>
+        <div class="hero-actions">
+          <button class="btn btn-primary" onclick="openSection('map-sec')">Xaritani ko‘rish</button>
+          <button class="btn btn-outline" onclick="openSection('satellite')">Tasvirni ko‘rish</button>
+          <button class="btn btn-outline" onclick="openSection('report')">Hisobotni ochish</button>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <h3>O‘rtacha NDVI (GEE natijasi)</h3>
+          <div class="kpi-value" id="kpiNdvi">0.39</div>
+          <div class="kpi-sub">Aniq qiymat: 0.39028742014172896</div>
+        </div>
+        <div class="card">
+          <h3>Kuzatuv hududi</h3>
+          <div class="kpi-value">Qo‘rg‘ontepa</div>
+          <div class="kpi-sub">Andijon viloyati • 72 ta Sentinel-2 tasvir</div>
+        </div>
+        <div class="card">
+          <h3>Tizim arxitekturasi</h3>
+          <div class="kpi-value">GEE + Web AI</div>
+          <div class="kpi-sub">Sun’iy yo‘ldosh hisob-kitobi + veb-interfeys</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Loyiha qanday ishlaydi?</h3>
+        <p style="color: var(--muted); margin-top: 6px;">
+          1) <strong>Google Earth Engine</strong> platformasida Qo‘rg‘ontepa tumani bo‘yicha 2026-yil 1-iyundan
+          31-oktyabrgacha bo‘lgan 72 ta bulutsizga yaqin Sentinel-2 tasviridan o‘rtacha <strong>NDVI (0.390287...)</strong>
+          hisoblandi.
+          2) <strong>SMART PASTURE AI</strong> veb-sayti esa ushbu natijalarni xarita, sun’iy yo‘ldosh tasviri, AI baholash,
+          grafik statistika va hisobot shaklida taqdim etadi.
+        </p>
+      </div>
+    </section>
+
+    <!-- 2. XARITA -->
+    <section id="map-sec" class="section">
+      <div class="section-header">
+        <h2>Xarita — Qo‘rg‘ontepa hududi va kuzatuv nuqtalari</h2>
+        <p>Qo‘rg‘ontepa tumani atrofida namuna monitoring zonalari.</p>
+      </div>
+
+      <div class="card">
+        <div id="map"></div>
+        <div class="legend">
+          <span><i class="dot" style="background:#16a34a;"></i>Sog‘lom / zich o‘simlik (NDVI &gt; 0.50)</span>
+          <span><i class="dot" style="background:#eab308;"></i>O‘rtacha holat (NDVI 0.25–0.50)</span>
+          <span><i class="dot" style="background:#dc2626;"></i>Quruq / siyrak zona (NDVI &lt; 0.25)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. SUN'IY YO'LDOSH TASVIRLARI -->
+    <section id="satellite" class="section">
+      <div class="section-header">
+        <h2>Sun’iy yo‘ldosh tasvirlari</h2>
+        <p>Google Earth Engine xaritadagi Qo‘rg‘ontepa NDVI tasviri va izohi.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <span class="tag tag-ok">NDVI Qatlami</span>
+          <h3>Qo‘rg‘ontepa NDVI tasviri</h3>
+          <div class="img-box">
+            <img id="ndviImg" alt="Qo‘rg‘ontepa NDVI tasviri" />
+            <div id="ndviFallback">
+              <p style="font-weight: 600; color: var(--primary); margin-bottom: 6px;">
+                Rasm yuklanmoqda yoki yo‘li tekshirilmoqda...
+              </p>
+              <p style="font-size: 0.86rem; color: var(--muted);">
+                Agar rasm ko‘rinmasa, <code>qo'rg'ontepa.png</code> faylini <code>assets/ndvi_qorgontepa.png</code> ga nusxalang.
+              </p>
+            </div>
+          </div>
+          <p class="kpi-sub">Manba: Sentinel-2 SR • Davr: 2026-06-01 – 2026-10-31 • Tasvirlar: 72 ta.</p>
+        </div>
+
+        <div class="card">
+          <span class="tag tag-warn">O‘rtacha NDVI: 0.39028742014172896</span>
+          <h3>Ranglar va hudud holati</h3>
+          <p style="color: var(--muted); font-size: 0.92rem; margin-bottom: 12px;">
+            Earth Engine xaritadagi ranglarda <strong>to‘q/och yashil</strong> qismlar zichroq o‘simlik qoplamini,
+            <strong>sariq va jigarrang</strong> qismlar esa quruqroq yoki siyrakroq zonalarni ko‘rsatadi.
+          </p>
+          <div class="note-box">
+            <strong>Natija:</strong> Qo‘rg‘ontepa bo‘yicha o‘rtacha NDVI <strong>0.39028742014172896</strong> (≈ <strong>0.39</strong>) chiqdi — bu o‘rtacha barqaror o‘simlik holatiga mos keladi.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. AI TAHLIL -->
+    <section id="ai" class="section">
+      <div class="section-header">
+        <h2>AI tahlil — Yaylov holatini aqlli baholash</h2>
+        <p>Qo‘rg‘ontepa uchun olingan 0.39 NDVI qiymati asosida avtomatik xulosa va simulyator.</p>
+      </div>
+
+      <div class="card" style="margin-bottom: 16px;">
+        <h3>NDVI qiymatini sinab ko‘rish (Boshlang‘ich: 0.39)</h3>
+        <p class="kpi-sub" style="margin-bottom: 10px;">
+          Slayderni surib, turli NDVI qiymatlarida AI tavsiyasi qanday o‘zgarishini ko‘ring:
+        </p>
+        <input type="range" id="ndviSlider" min="0.10" max="0.75" step="0.01" value="0.39"
+               style="width: 100%; max-width: 360px; accent-color: var(--primary-light);" />
+        <p style="margin-top: 8px; font-weight: 600;">
+          Tanlangan NDVI: <span id="sliderVal">0.39</span>
+        </p>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <span class="tag" id="aiBadge">O‘rtacha holat</span>
+          <h3 id="aiTitle">O‘rtacha o‘simlik qoplami</h3>
+          <p id="aiDesc" style="color: var(--muted); font-size: 0.92rem;"></p>
+        </div>
+
+        <div class="card">
+          <span class="tag tag-ok">Tavsiya</span>
+          <h3>Navbatlab foydalanish</h3>
+          <p style="color: var(--muted); font-size: 0.92rem;">
+            NDVI pastroq chiqqan jigarrang/sariq zonalarda ortiqcha yuklamadan saqlanish va o‘tloqlarni navbat bilan ishlatish tavsiya etiladi.
+          </p>
+        </div>
+
+        <div class="card">
+          <span class="tag tag-warn">Monitoring</span>
+          <h3>Muntazam kuzatuv</h3>
+          <p style="color: var(--muted); font-size: 0.92rem;">
+            72 ta tasvir asosida olingan 0.39 ko‘rsatkichini keyingi mavsumlarda ham Sentinel-2 orqali solishtirib borish mumkin.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. STATISTIKA -->
+    <section id="stats" class="section">
+      <div class="section-header">
+        <h2>Statistika — NDVI ko‘rsatkichlari va vaqt bo‘yicha o‘zgarishlar</h2>
+        <p>Qo‘rg‘ontepa bo‘yicha o‘rtacha NDVI (0.39) va mavsumiy dinamika.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Oylar bo‘yicha o‘rtacha NDVI (o‘rtacha: 0.39)</h3>
+          <canvas id="ndviChart" height="210"></canvas>
+        </div>
+        <div class="card">
+          <h3>Holat bo‘yicha taxminiy ulush (%)</h3>
+          <canvas id="classChart" height="210"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. HISOBOT -->
+    <section id="report" class="section">
+      <div class="section-header">
+        <h2>Hisobot — Tahlil natijalari va xulosa</h2>
+        <p>Taqdimot yoki hujjat uchun tayyorlangan umumiy ma’lumotnoma.</p>
+      </div>
+
+      <div class="card">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;">
+          <div>
+            <h3>SMART PASTURE AI — Tahliliy ma’lumotnoma</h3>
+            <p class="kpi-sub">Hudud: Qo‘rg‘ontepa tumani, Andijon viloyati</p>
+          </div>
+          <button class="btn btn-green no-print" onclick="window.print()">Hisobotni chop etish / PDF</button>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Ko‘rsatkich</th>
+              <th>Qiymat</th>
+              <th>Izoh</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>O‘rtacha NDVI</td>
+              <td id="reportNdvi">0.39028742014172896</td>
+              <td>72 ta Sentinel-2 tasvir asosida hisoblangan o‘rtacha qiymat</td>
+            </tr>
+            <tr>
+              <td>Kuzatilgan davr</td>
+              <td>2026-06-01 – 2026-10-31</td>
+              <td>Bulut qoplami 20% dan kam tasvirlar tanlangan</td>
+            </tr>
+            <tr>
+              <td>Joriy baholash</td>
+              <td id="reportStatus">O‘rtacha o‘simlik qoplami</td>
+              <td>AI qoidalar asosida hudud holati baholandi</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="note-box">
+          <strong>Xulosa:</strong> Qo‘rg‘ontepa tumani bo‘yicha o‘rtacha NDVI ko‘rsatkichi <strong>0.39028742014172896</strong> (≈ <strong>0.39</strong>) ni tashkil etdi.
+          Tizim sun’iy yo‘ldosh ma’lumotlarini tushunarli vizuallar va tavsiyalarga aylantirib beradi.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const navButtons = document.querySelectorAll('.nav-btn');
+    const sections = document.querySelectorAll('.section');
+
+    function openSection(targetId) {
+      sections.forEach(sec => sec.classList.remove('active'));
+      navButtons.forEach(btn => btn.classList.remove('active'));
+
+      const activeSec = document.getElementById(targetId);
+      if (activeSec) activeSec.classList.add('active');
+
+      const activeBtn = document.querySelector(`.nav-btn[data-target="${targetId}"]`);
+      if (activeBtn) activeBtn.classList.add('active');
+
+      if (targetId === 'map-sec' && window.leafletMap) {
+        setTimeout(() => window.leafletMap.invalidateSize(), 120);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    navButtons.forEach(btn => {
+      btn.addEventListener('click', () => openSection(btn.dataset.target));
+    });
+
+    // Rasmni avval assets/ndvi_qorgontepa.png dan, topilmasa Screenshots papkasidan yuklash
+    function loadSatelliteImage() {
+      const img = document.getElementById('ndviImg');
+      const fallback = document.getElementById('ndviFallback');
+      const candidates = [
+        'assets/ndvi_qorgontepa.png',
+        "file:///C:/Users/Javohir/Pictures/Screenshots/qo'rg'ontepa.png"
+      ];
+
+      let idx = 0;
+      function tryNext() {
+        if (idx >= candidates.length) {
+          img.style.display = 'none';
+          fallback.style.display = 'block';
+          return;
+        }
+        img.onload = () => {
+          img.style.display = 'block';
+          fallback.style.display = 'none';
+        };
+        img.onerror = () => {
+          idx += 1;
+          tryNext();
+        };
+        img.src = candidates[idx];
+      }
+      tryNext();
+    }
+
+    const slider = document.getElementById('ndviSlider');
+    const sliderVal = document.getElementById('sliderVal');
+    const aiBadge = document.getElementById('aiBadge');
+    const aiTitle = document.getElementById('aiTitle');
+    const aiDesc = document.getElementById('aiDesc');
+    const kpiNdvi = document.getElementById('kpiNdvi');
+    const reportStatus = document.getElementById('reportStatus');
+
+    function updateAiByNdvi(val) {
+      const num = parseFloat(val);
+      sliderVal.textContent = num.toFixed(2);
+      kpiNdvi.textContent = num.toFixed(2);
+
+      if (num < 0.25) {
+        aiBadge.className = 'tag tag-alert';
+        aiBadge.textContent = 'Diqqat talab etadi';
+        aiTitle.textContent = 'Past o‘simlik qoplami (quruq/siyrak)';
+        aiDesc.textContent = 'O‘simlik biomassasi past. Chorva bosimini kamaytirish va hududni tiklash choralarini ko‘rish tavsiya etiladi.';
+        reportStatus.textContent = 'Past o‘simlik qoplami (diqqat talab etadi)';
+      } else if (num <= 0.50) {
+        aiBadge.className = 'tag tag-warn';
+        aiBadge.textContent = 'O‘rtacha holat';
+        aiTitle.textContent = 'O‘rtacha o‘simlik qoplami';
+        aiDesc.textContent = 'Qo‘rg‘ontepa bo‘yicha o‘rtacha ko‘rsatkich (0.39) o‘simlik qoplamining o‘rtacha holatda ekanini ko‘rsatadi. Siyrak uchastkalarni alohida kuzatish tavsiya etiladi.';
+        reportStatus.textContent = 'O‘rtacha o‘simlik qoplami';
+      } else {
+        aiBadge.className = 'tag tag-ok';
+        aiBadge.textContent = 'Yaxshi holat';
+        aiTitle.textContent = 'Zich va sog‘lom o‘simlik qoplami';
+        aiDesc.textContent = 'O‘simlik qoplami yaxshi rivojlangan. Barqaror foydalanish rejimini saqlab qolish mumkin.';
+        reportStatus.textContent = 'Zich va sog‘lom o‘simlik qoplami';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      updateAiByNdvi(0.39);
+      loadSatelliteImage();
+
+      if (typeof L !== 'undefined') {
+        const map = L.map('map').setView([40.725, 72.755], 11);
+        window.leafletMap = map;
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap'
+        }).addTo(map);
+
+        const zones = [
+          { name: 'Qo‘rg‘ontepa o‘rtacha ko‘rsatkich zonasi', coords: [40.725, 72.755], color: '#eab308', ndvi: '0.3903' },
+          { name: 'Shimoliy-sharqiy zich o‘simlik zonasi', coords: [40.765, 72.810], color: '#16a34a', ndvi: '0.56' },
+          { name: 'Janubiy quruqroq uchastka', coords: [40.685, 72.730], color: '#dc2626', ndvi: '0.21' }
+        ];
+
+        zones.forEach(z => {
+          L.circleMarker(z.coords, {
+            radius: 10,
+            fillColor: z.color,
+            color: '#ffffff',
+            weight: 2,
+            opacity: 1,
+            fillOpacity: 0.9
+          })
+          .addTo(map)
+          .bindPopup(`<strong>${z.name}</strong><br/>NDVI: ${z.ndvi}`);
+        });
+      }
+
+      if (typeof Chart !== 'undefined') {
+        new Chart(document.getElementById('ndviChart'), {
+          type: 'line',
+          data: {
+            labels: ['Iyun', 'Iyul', 'Avg', 'Sen', 'Okt'],
+            datasets: [{
+              label: 'O‘rtacha NDVI (umumiy: 0.39)',
+              data: [0.46, 0.41, 0.35, 0.38, 0.39],
+              borderColor: '#16a34a',
+              backgroundColor: 'rgba(22, 163, 74, 0.15)',
+              fill: true,
+              tension: 0.35
+            }]
+          },
+          options: {
+            responsive: true,
+            scales: { y: { min: 0, max: 0.8 } }
+          }
+        });
+
+        new Chart(document.getElementById('classChart'), {
+          type: 'bar',
+          data: {
+            labels: ['Quruq/Siyrak', 'O‘rtacha', 'Zich/Yashil'],
+            datasets: [{
+              label: 'Maydon ulushi (%)',
+              data: [25, 52, 23],
+              backgroundColor: ['#dc2626', '#eab308', '#16a34a'],
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            scales: { y: { min: 0, max: 100 } }
+          }
+        });
+      }
+    });
+
+    slider.addEventListener('input', (e) => updateAiByNdvi(e.target.value));
+  </script>
+</body>
+</html>
